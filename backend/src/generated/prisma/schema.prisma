@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PropertyType {
+  HOUSE
+  CONDO
+  APARTMENT
+  TOWNHOUSE
+  LAND
+  COMMERCIAL
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  SOLD
+  RENTED
+  PENDING
+}
+
+enum InquiryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ListingType {
+  SELL
+  RENT
+  SELL_AND_RENT
+}
+
+enum PosterType {
+  OWNER
+  AGENT
+}
+
+enum OwnerType {
+  PERSON
+  COMPANY
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id                Int      @id @default(autoincrement())
+  name              String
+  email             String   @unique
+  password          String
+  phone             String?
+  avatar            String?
+  role              Role     @default(USER)
+  suspended         Boolean  @default(false)
+  isEmailVerified   Boolean  @default(false)
+  verificationToken String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  properties    Property[]
+  favorites     Favorite[]
+  inquiries     Inquiry[]
+  reviews       Review[]
+  notifications Notification[]
+  viewTrackers  PropertyViewTracker[]
+  searchLogs    SearchLog[]
+  savedSearches SavedSearch[]
+}
+
+model Property {
+  id                Int            @id @default(autoincrement())
+  title             String
+  description       String         @db.Text
+  listingType       ListingType    @default(SELL)
+  project           String         @default("")
+  price             Decimal        @default(0) @db.Decimal(15, 2)
+  rentPrice         Decimal?       @db.Decimal(15, 2)
+  type              PropertyType
+  status            PropertyStatus @default(AVAILABLE)
+  bedrooms          Int?
+  bathrooms         Int?
+  area              Float?
+  address           String
+  city              String
+  province          String
+  posterType        PosterType     @default(OWNER)
+  ownerType         OwnerType      @default(PERSON)
+  companyName       String?
+  contactName       String?
+  phone             String?
+  email             String?
+  lineId            String?
+  titleDeedOwner    String?
+  roomNo            String?
+  houseNo           String?
+  ownerPhone        String?
+  contractEndDate   String?
+  latitude          Float?
+  longitude         Float?
+  images            String         @db.Text
+  video             String?
+  documents         String?        @db.Text
+  featured          Boolean        @default(false)
+  views             Int            @default(0)
+  deletionRequested Boolean        @default(false)
+  updateRequested   Boolean        @default(false)
+  pendingUpdate     Json?
+  deletedAt         DateTime? // <-- Soft Delete
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  ownerId Int
+  owner   User @relation(fields: [ownerId], references: [id])
+
+  favorites    Favorite[]
+  inquiries    Inquiry[]
+  reviews      Review[]
+  viewTrackers PropertyViewTracker[]
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+
+  userId     Int
+  propertyId Int
+  user       User     @relation(fields: [userId], references: [id])
+  property   Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}
+
+model Inquiry {
+  id        Int           @id @default(autoincrement())
+  message   String        @db.Text
+  status    InquiryStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  userId     Int
+  propertyId Int
+  user       User     @relation(fields: [userId], references: [id])
+  property   Property @relation(fields: [propertyId], references: [id])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  rating    Int
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId     Int
+  propertyId Int
+  user       User     @relation(fields: [userId], references: [id])
+  property   Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  text      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+}
+
+model PropertyViewTracker {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+
+  propertyId Int
+  userId     Int
+  property   Property @relation(fields: [propertyId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@unique([propertyId, userId])
+}
+
+// ==================== SEARCH SYSTEM ====================
+
+model SearchLog {
+  id           Int      @id @default(autoincrement())
+  query        String?
+  propertyType String?
+  listingType  String?
+  minPrice     Float?
+  maxPrice     Float?
+  minArea      Float?
+  maxArea      Float?
+  bedrooms     Int?
+  bathrooms    Int?
+  station      String?
+  results      Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  userId Int?
+  user   User? @relation(fields: [userId], references: [id])
+}
+
+model SavedSearch {
+  id           Int      @id @default(autoincrement())
+  name         String
+  query        String?
+  propertyType String?
+  listingType  String?
+  minPrice     Float?
+  maxPrice     Float?
+  minArea      Float?
+  maxArea      Float?
+  bedrooms     Int?
+  bathrooms    Int?
+  station      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+}
